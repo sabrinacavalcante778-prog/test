@@ -4,19 +4,25 @@ import br.com.techflow.tarefas.model.Prioridade;
 import br.com.techflow.tarefas.model.StatusTarefa;
 import br.com.techflow.tarefas.model.Tarefa;
 import br.com.techflow.tarefas.repository.TarefaRepository;
+import java.nio.file.Path;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 
 class TarefaServiceTest {
+
+    @TempDir
+    Path tempDir;
 
     private TarefaService service;
 
     @BeforeEach
     void setUp() {
-        service = new TarefaService(new TarefaRepository());
+        Path arquivoTeste = tempDir.resolve("tarefas-test.json");
+        service = new TarefaService(new TarefaRepository(arquivoTeste));
     }
 
     @Test
