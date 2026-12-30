@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TechFlow — Gestor de Tarefas</title>
+    <style>
+        body { font-family: Arial, sans-serif; max-width: 900px; margin: 30px auto; padding: 0 16px; background: #f4f6f8; color: #222; }
+        h1 { color: #0f4c81; }
+        .card { background: #fff; padding: 16px; border-radius: 8px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); margin-bottom: 20px; }
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .form-grid textarea { grid-column: span 2; }
+        input, textarea, select, button { padding: 8px 10px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; }
+        button { background: #0f4c81; color: #fff; border: none; cursor: pointer; }
+        button:hover { background: #0b3a63; }
+        .btn-danger { background: #c0392b; }
+        .btn-danger:hover { background: #962d22; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { border-bottom: 1px solid #e5e7eb; padding: 10px; text-align: left; }
+        .badge { padding: 3px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; }
+        .ALTA { background: #fee2e2; color: #b91c1c; }
+        .MEDIA { background: #fef3c7; color: #b45309; }
+        .BAIXA { background: #dcfce7; color: #15803d; }
+        .erro { color: #b91c1c; font-size: 13px; margin-top: 8px; }
+    </style>
+</head>
+<body>
+    <h1>TechFlow — Gestor de Tarefas</h1>
+
+    <div class="card">
+        <h3>Nova Tarefa</h3>
+        <form id="form-tarefa">
+            <div class="form-grid">
+                <input id="titulo" type="text" placeholder="Título da tarefa *" required>
+                <select id="prioridade">
+                    <option value="BAIXA">Prioridade: Baixa</option>
+                    <option value="MEDIA" selected>Prioridade: Média</option>
+                    <option value="ALTA">Prioridade: Alta</option>
+                </select>
+                <textarea id="descricao" rows="2" placeholder="Descrição (opcional)"></textarea>
+                <select id="status">
+                    <option value="A_FAZER">Status: A Fazer</option>
+                    <option value="EM_PROGRESSO">Status: Em Progresso</option>
+                    <option value="CONCLUIDO">Status: Concluído</option>
+                </select>
+                <button type="submit">Adicionar Tarefa</button>
+            </div>
+            <div id="mensagem-erro" class="erro"></div>
+        </form>
+    </div>
+
+    <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+            <h3 style="margin:0;">Lista de Tarefas</h3>
+            <select id="filtro-prioridade">
+                <option value="">Todas as prioridades</option>
+                <option value="ALTA">Somente Alta</option>
+                <option value="MEDIA">Somente Média</option>
+                <option value="BAIXA">Somente Baixa</option>
+            </select>
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>ID</th>
+                    <th>Título</th>
+                    <th>Descrição</th>
+                    <th>Prioridade</th>
+                    <th>Status</th>
+                    <th>Ações</th>
+                </tr>
+            </thead>
+            <tbody id="tabela-tarefas"></tbody>
+        </table>
+    </div>
+
+    <script>
+        const API = '/api/tarefas';
+        const tabela = document.getElementById('tabela-tarefas');
+        const filtro = document.getElementById('filtro-prioridade');
+        const erroDiv = document.getElementById('mensagem-erro');
+
+        async function carregarTarefas() {
+            const url = filtro.value ? `${API}?prioridade=${filtro.value}` : API;
+            const resp = await fetch(url);
+            const tarefas = await resp.json();
+
+            tabela.innerHTML = '';
+            tarefas.forEach(t => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td>${t.id}</td>
+                    <td><strong>${t.titulo}</strong></td>
+                    <td>${t.descricao || ''}</td>
+                    <td><span class="badge ${t.prioridade}">${t.prioridade}</span></td>
+                    <td>
+                        <select onchange="atualizarStatus(${t.id}, this.value, '${encodeURIComponent(t.titulo)}', '${encodeURIComponent(t.descricao || '')}', '${t.prioridade}')">
+                            <option value="A_FAZER" ${t.status === 'A_FAZER' ? 'selected' : ''}>A Fazer</option>
+                            <option value="EM_PROGRESSO" ${t.status === 'EM_PROGRESSO' ? 'selected' : ''}>Em Progresso</option>
+                            <option value="CONCLUIDO" ${t.status === 'CONCLUIDO' ? 'selected' : ''}>Concluído</option>
+                        </select>
+                    </td>
+                    <td>
+                        <button class="btn-danger" onclick="excluirTarefa(${t.id})">Excluir</button>
+                    </td>
+                `;
+                tabela.appendChild(tr);
+            });
+        }
+
+        document.getElementById('form-tarefa').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            erroDiv.textContent = '';
+
+            const payload = {
+                titulo: document.getElementById('titulo').value,
+                descricao: document.getElementById('descricao').value,
+                prioridade: document.getElementById('prioridade').value,
+                status: document.getElementById('status').value
+            };
+
+            const resp = await fetch(API, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (!resp.ok) {
+                const data = await resp.json();
+                erroDiv.textContent = data.erro || 'Erro ao criar tarefa.';
+                return;
+            }
+
+            e.target.reset();
+            carregarTarefas();
+        });
+
+        async function atualizarStatus(id, novoStatus, tituloEnc, descEnc, prioridade) {
+            await fetch(`${API}/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    titulo: decodeURIComponent(tituloEnc),
+                    descricao: decodeURIComponent(descEnc),
+                    prioridade,
+                    status: novoStatus
+                })
+            });
+            carregarTarefas();
+        }
+
+        async function excluirTarefa(id) {
+            await fetch(`${API}/${id}`, { method: 'DELETE' });
+            carregarTarefas();
+        }
+
+        filtro.addEventListener('change', carregarTarefas);
+        carregarTarefas();
+    </script>
+</body>
+</html>
