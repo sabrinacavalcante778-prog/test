@@ -8,6 +8,7 @@ Permitir acompanhar o fluxo de trabalho em tempo real e priorizar demandas crít
 - **Listar** tarefas em tempo real pela interface web.
 - **Atualizar** status e dados da tarefa diretamente na tabela.
 - **Excluir** tarefas concluídas ou canceladas.
+- fix: alinha versao do java no pom.xml com JDK 25 do CI
 
 ## Metodologia Ágil
 O projeto utiliza **Kanban** na aba **Projects** do GitHub, dividido em três colunas:
