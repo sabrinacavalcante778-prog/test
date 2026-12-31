@@ -37,6 +37,7 @@ public class TarefaService {
 
     public Tarefa criar(Tarefa tarefa) {
         validarTitulo(tarefa.getTitulo());
+        tarefa.setTitulo(tarefa.getTitulo().trim());
 
         // Define valores padrão caso o cliente não envie prioridade ou status
         if (tarefa.getPrioridade() == null) {

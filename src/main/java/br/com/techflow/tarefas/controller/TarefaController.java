@@ -68,7 +68,7 @@ public class TarefaController {
         try {
             return ResponseEntity.ok(service.atualizar(id, tarefa));
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+            return ResponseEntity.status(HttpStatus.NOT_FOUND)
                     .body(Map.of("erro", e.getMessage()));
         }
     }
